@@ -35,8 +35,7 @@
   - Icon appears in the top bar (system tray)
   - Left-click: Quick menu showing all tunnels with status indicators
   - Click on tunnel name to toggle it on/off
-  - Green dot (●) indicates running tunnels
-  - Gray circle (○) indicates stopped tunnels
+  - Each tunnel shows its status (🟢 running, 🟡 connecting, 🔴 stopped, ⚪ offline) and local port
   - "Manage Tunnels..." option to open the full configuration GUI
 
 - **Multiple Tunnel Types:**
@@ -46,12 +45,16 @@
 
 - **Easy Management:**
   - Add, edit, and remove tunnel configurations
-  - Start and stop tunnels with a single click
-  - View tunnel status in real-time
+  - Start and stop tunnels with the ON/OFF switch on each row, by double-clicking a row, or with the toolbar buttons
+  - Start all or stop all tunnels at once
+  - View tunnel status in real-time, with the last ssh error (for example a port that is already in use) in the Messages column
+  - Open an interactive ssh session to a tunnel's host in the default terminal
+  - Detect tunnels opened outside the app (a plain `ssh -D/-L` in a terminal, or a forward on a shared ControlMaster connection) and add them to the list
   - Persistent configuration storage
 
 - **User-Friendly Interface:**
-  - Clean GTK3 interface that integrates with Gnome
+  - Dark GTK3 interface
+  - A color per tunnel, picked or entered as hex, shown in the list and as a dot in the tray menu
   - Simple dialog for configuring tunnels
   - Real-time status indicators
 
@@ -153,8 +156,11 @@ The application will start minimized to the system tray. Look for the network ic
 
 1. **Click the icon** in the top bar to open the quick menu
 2. You'll see all configured tunnels with status indicators:
-   - Green dot (●) = tunnel is running
-   - Gray circle (○) = tunnel is stopped
+   - 🟢 = running, the local port is open
+   - 🟡 = connecting, ssh is running but the port is not open yet
+   - 🟠 = external, the port is held by an ssh process outside the app
+   - 🔴 = stopped, the tunnel was switched on but the connection went down
+   - ⚪ = offline, the tunnel is switched off
 3. **Click on a tunnel name** to toggle it on/off
 4. **Click "Manage Tunnels..."** to open the full configuration window
 5. **Click "Quit"** to exit the application
@@ -166,14 +172,33 @@ The application will start minimized to the system tray. Look for the network ic
    - **Add** - Create a new tunnel configuration
    - **Edit** - Modify an existing tunnel
    - **Remove** - Delete a tunnel configuration
+   - **Start all** / **Stop all** - Start every tunnel that is not open, or stop every tunnel started by the app
    - **Start** - Activate a tunnel
-   - **Stop** - Deactivate a tunnel
+   - **Stop** - Deactivate a tunnel; on a stopped tunnel this clears it to offline
+   - **Terminal** - Open `ssh [user@]host` in the default terminal (`x-terminal-emulator`)
+3. The switch at the start of each row shows whether the tunnel's port is open and follows the connection: it turns off when ssh exits.
+4. **Quit** (tray menu, or closing the window with `--no-indicator`) stops every tunnel the app started. When tunnels are running, the app asks first.
+
+### Tunnel Status
+
+| Status | Meaning |
+|---|---|
+| Running | ssh runs and the local port is open |
+| Connecting | ssh runs, the local port is not open yet |
+| Stopped | the tunnel was switched on, but ssh exited; the Messages column shows why |
+| External | the tunnel's port is held by an ssh process outside the app |
+| Offline | the tunnel is switched off |
+
+### Tunnels Opened Outside the App
+
+Every 5 seconds the app looks for local ports held by `ssh` processes it did not start. New ones appear in a bar above the list: **Review** opens a dialog to add them, **Ignore** hides them. A tunnel in the list whose port is held this way shows as **External**. Stopping it asks first, then ends that ssh process, or for a forward on a shared ControlMaster connection runs `ssh -O cancel`.
 
 ### Adding a Tunnel
 
 1. Click the **Add** button in the toolbar
 2. Fill in the tunnel configuration:
    - **Tunnel Name**: A descriptive name for this tunnel
+   - **Color**: Pick a color or type a hex value like `#7eb26d`
    - **Tunnel Type**: Choose Local, Remote, or Dynamic
    - **SSH Connection**: User, host, and port for the SSH server. Leave User and Port empty to take them from `~/.ssh/config`; a `Host` alias from that file works as host.
    - **Tunnel Details**: Port forwarding configuration
@@ -254,7 +279,7 @@ The application will now start in the system tray on login.
 
 ### Tunnel won't start
 - Check that you can SSH to the server manually: `ssh user@host`
-- Verify the ports are not already in use
+- Verify the ports are not already in use; the Messages column names the process that holds the port
 - Check SSH server configuration allows port forwarding
 
 ### Permission denied
